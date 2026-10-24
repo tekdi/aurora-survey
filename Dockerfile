@@ -1,4 +1,4 @@
-FROM node:20-alpine AS base
+FROM node:22.23.4-alpine AS base
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ COPY . .
 RUN npm run build
 
 # Production image
-FROM node:20-alpine AS production
+FROM node:22.23.4-alpine AS production
 
 WORKDIR /app
 
