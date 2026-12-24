@@ -1,5 +1,28 @@
 import { registerAs } from '@nestjs/config';
 
+// Tenants the Excel import accepts in the "Tenant name" row (tenantId -> name).
+// The import checks that the sheet's tenant name matches the tenantid header,
+// so a sheet cannot be imported into the wrong programme. These are the
+// tenants kept in the Aurora user service (parent tenant and its SCP
+// sub-tenant). Set TENANT_MAP to add or replace tenants without a code change.
+export const DEFAULT_TENANT_MAP: Record<string, string> = {
+  'e39447df-069d-4ccf-b92c-576f70b350f3': 'Pratham',
+  'ef99949b-7f3a-4a5f-806a-e67e683e38f3': 'Second Chance Program',
+};
+
+export function parseTenantMap(raw?: string): Record<string, string> {
+  if (!raw?.trim()) return DEFAULT_TENANT_MAP;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, string>;
+    }
+  } catch {
+    // fall through
+  }
+  throw new Error('TENANT_MAP must be a JSON object, e.g. {"<tenantId>":"<tenant name>"}');
+}
+
 export default registerAs('app', () => ({
   nodeEnv: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT || '3000', 10),
@@ -13,14 +36,6 @@ export default registerAs('app', () => ({
   })(),
   throttleTtl: parseInt(process.env.THROTTLE_TTL || '60000', 10),
   throttleLimit: parseInt(process.env.THROTTLE_LIMIT || '100', 10),
-  tenantMap: {
-    // tenantId -> tenantName (used by Excel import reverse lookup)
-    '29f8c9a6-032f-48c7-a14a-9e3db3d7b76e': 'Open School',
-    '6c8b810a-66c2-4f0d-8c0c-c025415a4414': 'Vocational Training',
-    '914ca990-9b45-4385-a06b-05054f35d0b9': 'Pragyanpath',
-    'e39447df-069d-4ccf-b92c-576f70b350f3': 'Pratham',
-    'e4daf4d5-0ebb-4a97-af59-c06453cceda8': 'Summer Camp',
-    'ef99949b-7f3a-4a5f-806a-e67e683e38f3': 'Second Chance Program',
-    'fd8f3180-9988-495b-8a0d-ed201d7d28df': 'Camp to Club',
-  },
+  // tenantId -> tenantName (used by Excel import reverse lookup)
+  tenantMap: parseTenantMap(process.env.TENANT_MAP),
 }));

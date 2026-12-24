@@ -60,7 +60,12 @@ export class StorageService {
     this.validateFile(file);
 
     const fileId = uuidv4();
-    const fileExtension = path.extname(file.originalname);
+    // fieldId and the file name come from the request: keep them out of
+    // the storage path except for safe characters.
+    if (!/^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}$/.test(fieldId || '')) {
+      throw new BadRequestException('fieldId may only contain letters, numbers, _, - and . (not at the start)');
+    }
+    const fileExtension = path.extname(file.originalname).replace(/[^A-Za-z0-9.]/g, '');
     const storedFilename = `${fileId}${fileExtension}`;
     const fileType = this.getFileType(file.mimetype);
 

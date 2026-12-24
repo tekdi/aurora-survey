@@ -1,0 +1,904 @@
+{
+  "info": {
+    "_postman_id": "9d322ae6-255b-4044-9c33-41ea4da02044",
+    "name": "Aurora Survey Service",
+    "description": "Survey service for Aurora: surveys, responses and file uploads.\n\n## Run locally\n- Port **3000**, prefix **`/api/v1`**, Swagger at `http://localhost:3000/swagger-docs`.\n- `npm run db:setup` once on an empty database, then `npm run start:dev` (see README).\n\n## Headers\n- `Authorization: Bearer {{token}}`: a Keycloak access token from the realm whose public key is in `KEYCLOAK_REALM_RSA_PUBLIC_KEY`.\n- `tenantid: {{tenantId}}`: tenant UUID; all data is scoped to it.\n\n## Running the collection\nRun top to bottom: Surveys (create, publish), Responses, Files, then Close. For uploads, pick a file in the `file` field first.\n\n## Variables\n`baseUrl`, `token`, `tenantId`, `learnerId`, `cohortId`, `stateId` are set by you (sample values are synthetic). `surveyId`, `fieldId`, `duplicateSurveyId`, `responseId`, `fileId` are set by the requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "id": "3652e871-bf9c-43da-a73d-6ff8a6540735",
+      "name": "Surveys",
+      "item": [
+        {
+          "id": "f36fc23a-3e65-48f2-be4d-219e8ba64b41",
+          "name": "Create survey",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/surveys/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "surveys",
+                "create"
+              ]
+            },
+            "description": "Creates a **draft** survey with sections and fields. Saves `surveyId` and the first field's `fieldId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"survey_title\": \"Learner feedback\",\n  \"survey_description\": \"Short feedback form\",\n  \"survey_type\": \"single\",\n  \"context_type\": \"learner\",\n  \"target_roles\": [\n    \"teacher\"\n  ],\n  \"target_geo\": {\n    \"stateId\": \"{{stateId}}\"\n  },\n  \"academic_year\": [\n    \"2026-27\"\n  ],\n  \"start_date\": \"2026-01-01T00:00:00.000Z\",\n  \"end_date\": \"2099-12-31T23:59:59.000Z\",\n  \"sections\": [\n    {\n      \"section_title\": \"About the learner\",\n      \"fields\": [\n        {\n          \"field_name\": \"attended\",\n          \"field_label\": \"Did the learner attend?\",\n          \"field_type\": \"radio\",\n          \"is_required\": true,\n          \"data_source\": {\n            \"type\": \"static\",\n            \"options\": [\n              {\n                \"label\": \"Yes\",\n                \"value\": \"yes\"\n              },\n              {\n                \"label\": \"No\",\n                \"value\": \"no\"\n              }\n            ]\n          }\n        },\n        {\n          \"field_name\": \"remarks\",\n          \"field_label\": \"Remarks\",\n          \"field_type\": \"textarea\"\n        },\n        {\n          \"field_name\": \"photo\",\n          \"field_label\": \"Photo\",\n          \"field_type\": \"image_upload\"\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.result && d.result.surveyId) pm.collectionVariables.set('surveyId', d.result.surveyId);",
+                  "if (d.result && d.result.sections[0].fields[0].fieldId) pm.collectionVariables.set('fieldId', d.result.sections[0].fields[0].fieldId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "b10e1ca4-3544-467d-a88b-d5af1f161781",
+          "name": "List surveys",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/surveys/list",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "surveys",
+                "list"
+              ]
+            },
+            "description": "Paginated list for the tenant. `sortBy` must be one of createdAt, updatedAt, surveyTitle, status, publishedAt, startDate, endDate (anything else returns 400). All filters are optional; a survey with no roles or no value at a geo level matches every role / that level.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"page\": 1,\n  \"limit\": 20,\n  \"sortBy\": \"createdAt\",\n  \"sortOrder\": \"DESC\",\n  \"filters\": {\n    \"status\": \"published\",\n    \"academicYear\": \"2026-27\",\n    \"targetRoles\": [\n      \"teacher\"\n    ],\n    \"targetGeo\": {\n      \"stateId\": \"{{stateId}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "a2148130-63cc-47d1-8c54-6b0bf4673f50",
+          "name": "Read survey",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/surveys/read/{{surveyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "surveys",
+                "read",
+                "{{surveyId}}"
+              ]
+            },
+            "description": "Survey with sections and fields in display order."
+          },
+          "response": []
+        },
+        {
+          "id": "452cac7d-ff5d-4667-836d-161db9718aa7",
+          "name": "Update survey",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/surveys/update/{{surveyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "surveys",
+                "update",
+                "{{surveyId}}"
+              ]
+            },
+            "description": "Partial update. Closed or archived surveys cannot be updated.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"survey_description\": \"Updated description\",\n  \"end_date\": \"2099-06-30T23:59:59.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "c628f668-063f-4854-9685-2b1c4b92462e",
+          "name": "Publish survey",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/surveys/{{surveyId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "surveys",
+                "{{surveyId}}",
+                "publish"
+              ]
+            },
+            "description": "Draft to published. Needs at least one section with one field."
+          },
+          "response": []
+        },
+        {
+          "id": "646a02da-dd7d-47b0-a536-76ecdef6c1e7",
+          "name": "Duplicate survey",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/surveys/{{surveyId}}/duplicate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "surveys",
+                "{{surveyId}}",
+                "duplicate"
+              ]
+            },
+            "description": "Creates a draft copy titled `<title> (Copy)`. Saves `duplicateSurveyId`."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.result && d.result.surveyId) pm.collectionVariables.set('duplicateSurveyId', d.result.surveyId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "cc61a742-cf56-4565-b9f4-30ccde0869d9",
+          "name": "Delete survey (duplicate)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/surveys/delete/{{duplicateSurveyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "surveys",
+                "delete",
+                "{{duplicateSurveyId}}"
+              ]
+            },
+            "description": "Deletes a survey that is not published (published surveys must be closed first)."
+          },
+          "response": []
+        },
+        {
+          "id": "7a158eaa-b0cb-4a1a-be5a-1c37b5fa6020",
+          "name": "Import survey from Excel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/surveys/import/excel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "surveys",
+                "import",
+                "excel"
+              ]
+            },
+            "description": "Upload an `.xlsx` with sheets `SurveyInfo` and `Survey Questions`. Creates a **published** survey in the `tenantid` tenant. When `TENANT_MAP` is set, the `Tenant name` row must resolve to the same tenant.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "186b2949-e9cf-4677-a26c-c32c1b3400d8",
+      "name": "Responses",
+      "item": [
+        {
+          "id": "0b53601e-b958-43f2-8d72-2bd480ab9305",
+          "name": "Start response",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/responses/create/{{surveyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "responses",
+                "create",
+                "{{surveyId}}"
+              ]
+            },
+            "description": "Starts a response, or returns the user's in-progress one (200). `contextId` is required when the survey's context type is learner, center or teacher. Saves `responseId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contextId\": \"{{learnerId}}\",\n  \"responseMetadata\": {\n    \"cohortId\": \"{{cohortId}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.result && d.result.responseId) pm.collectionVariables.set('responseId', d.result.responseId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6ecd6a86-c057-4e45-b6f5-014dc1f040f6",
+          "name": "Save progress",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/responses/update/{{responseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "responses",
+                "update",
+                "{{responseId}}"
+              ]
+            },
+            "description": "Merges answers (keyed by fieldId). Only the respondent can update; submitted responses cannot change.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"responseData\": {\n    \"{{fieldId}}\": \"yes\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "38c923f6-d136-4815-a79c-8f1d93976cd1",
+          "name": "Submit response",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/responses/submit/{{responseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "responses",
+                "submit",
+                "{{responseId}}"
+              ]
+            },
+            "description": "Validates required fields (respecting conditional logic) and submits.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"responseData\": {\n    \"{{fieldId}}\": \"yes\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "19884220-69bd-4e84-8c16-83a8849833d8",
+          "name": "Read response",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/responses/read/{{responseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "responses",
+                "read",
+                "{{responseId}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "id": "1d2dbe73-3b96-438d-a030-404d7f2b9de0",
+          "name": "List responses",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/responses/list/{{surveyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "responses",
+                "list",
+                "{{surveyId}}"
+              ]
+            },
+            "description": "Responses of a survey, optionally filtered by status and contextIds.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"page\": 1,\n  \"limit\": 10,\n  \"status\": \"submitted\",\n  \"contextIds\": [\n    \"{{learnerId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "id": "f3a04db1-8ad9-4d54-8a36-3c3a60b43a67",
+          "name": "Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/responses/stats/{{surveyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "responses",
+                "stats",
+                "{{surveyId}}"
+              ]
+            },
+            "description": "Total, submitted and in-progress counts."
+          },
+          "response": []
+        },
+        {
+          "id": "58a76d31-8d98-42ba-a83c-29256a9a1315",
+          "name": "Stats by cohort",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/responses/stats/{{surveyId}}?cohortId={{cohortId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "responses",
+                "stats",
+                "{{surveyId}}"
+              ],
+              "query": [
+                {
+                  "key": "cohortId",
+                  "value": "{{cohortId}}"
+                }
+              ]
+            },
+            "description": "Per-learner completion for responses tagged with `responseMetadata.cohortId`."
+          },
+          "response": []
+        },
+        {
+          "id": "ce9c78c1-6f73-44f5-8e3e-4faa84971ea2",
+          "name": "List by cohort",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/responses/list-by-cohort/{{surveyId}}?cohortId={{cohortId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "responses",
+                "list-by-cohort",
+                "{{surveyId}}"
+              ],
+              "query": [
+                {
+                  "key": "cohortId",
+                  "value": "{{cohortId}}"
+                }
+              ]
+            },
+            "description": "One row per learner (contextId) with submitted count and in-progress flag."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "2a277d23-2c83-45c6-9501-f9797f4c44c9",
+      "name": "Files",
+      "item": [
+        {
+          "id": "43b72ef6-0916-4232-a6b6-104277ff5d22",
+          "name": "Upload file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/files/upload/{{surveyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "files",
+                "upload",
+                "{{surveyId}}"
+              ]
+            },
+            "description": "Multipart upload of an image or video. `fieldId` may contain letters, numbers, `_`, `-` and `.` (not at the start). `responseId` is optional. Saves `fileId`.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "fieldId",
+                  "value": "photo",
+                  "type": "text"
+                },
+                {
+                  "key": "responseId",
+                  "value": "{{responseId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.result && d.result.fileId) pm.collectionVariables.set('fileId', d.result.fileId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "e32ab4f7-6c97-4bf6-8a1c-e2a8d4919104",
+          "name": "Read file",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/files/read/{{surveyId}}/{{fileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "files",
+                "read",
+                "{{surveyId}}",
+                "{{fileId}}"
+              ]
+            },
+            "description": "File details with an access URL."
+          },
+          "response": []
+        },
+        {
+          "id": "2f48a57f-820e-4cd9-bba6-a4d9c42f725f",
+          "name": "File URL",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/files/url/{{surveyId}}/{{fileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "files",
+                "url",
+                "{{surveyId}}",
+                "{{fileId}}"
+              ]
+            },
+            "description": "Access URL (presigned for S3/MinIO)."
+          },
+          "response": []
+        },
+        {
+          "id": "f24a7f3a-090c-4ab1-8585-b164e0b73ab8",
+          "name": "Delete file",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/files/delete/{{surveyId}}/{{fileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "files",
+                "delete",
+                "{{surveyId}}",
+                "{{fileId}}"
+              ]
+            },
+            "description": "Soft delete."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "id": "28b70a2d-e92c-422a-a0a1-d3be0925c2c0",
+      "name": "Close",
+      "item": [
+        {
+          "id": "abc0a07a-a433-45cf-a6ad-6cf6b07641fd",
+          "name": "Close survey",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "tenantid",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/surveys/{{surveyId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "surveys",
+                "{{surveyId}}",
+                "close"
+              ]
+            },
+            "description": "Published to closed. No new responses after this."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "replace-with-access-token",
+      "type": "string"
+    },
+    {
+      "key": "tenantId",
+      "value": "00000000-0000-4000-8000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "learnerId",
+      "value": "00000000-0000-4000-8000-000000000101",
+      "type": "string"
+    },
+    {
+      "key": "cohortId",
+      "value": "00000000-0000-4000-8000-000000000201",
+      "type": "string"
+    },
+    {
+      "key": "stateId",
+      "value": "state-1",
+      "type": "string"
+    },
+    {
+      "key": "surveyId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fieldId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "duplicateSurveyId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "responseId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fileId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

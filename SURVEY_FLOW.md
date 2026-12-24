@@ -11,7 +11,7 @@
   "survey_title": "Student Consent Form",
   "survey_description": "Teachers collect consent from parents for each student",
   "survey_type": "consent_form",
-  "target_roles": ["teacher", "team_leader"],
+  "target_roles": ["teacher", "admin"],
   "context_type": "learner",
   "settings": {
     "allowMultipleSubmissions": true,
@@ -85,7 +85,7 @@
 │ surveyTitle  │ "Student Consent Form"                      │
 │ status       │ "draft"                                      │
 │ surveyType   │ "consent_form"                               │
-│ targetRoles  │ ["teacher", "team_leader"]                   │
+│ targetRoles  │ ["teacher", "admin"]                         │
 │ contextType  │ "learner"                                    │
 │ settings     │ { allowMultipleSubmissions: true, ... }      │
 │ createdBy    │ "admin-user-id"                              │
@@ -121,7 +121,7 @@
 └───────────┴──────────────────┴─────────────┴────────────┴───────────────┘
 ```
 
-**Step 4:** Kafka event `SURVEY_CREATED` published → shiksha-reports consumes it.
+**Step 4:** Kafka event `SURVEY_CREATED` published → the reports service consumes it.
 
 ### API Response
 ```json
@@ -488,7 +488,7 @@ Returns a presigned S3 URL to view/download the consent document.
 |-------------------|-------------|
 | `null` | All roles (no restriction) |
 | `["teacher"]` | Teachers + Admins |
-| `["teacher", "team_leader"]` | Teachers, Team Leaders + Admins |
+| `["teacher", "mentor"]` | Teachers, Mentors + Admins |
 | `["admin_only"]` | Only users with "admin_only" role + Admins |
 
 **Admins always bypass** the `targetRoles` filter — they see every survey in the tenant.

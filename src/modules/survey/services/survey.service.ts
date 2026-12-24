@@ -21,6 +21,16 @@ import { LoggerService } from '@/common/logger/logger.service';
 import { DataSourceService } from './data-source.service';
 import { ExcelImportService } from './excel-import.service';
 
+export const SURVEY_SORT_COLUMNS = [
+  'createdAt',
+  'updatedAt',
+  'surveyTitle',
+  'status',
+  'publishedAt',
+  'startDate',
+  'endDate',
+];
+
 @Injectable()
 export class SurveyService {
   constructor(
@@ -168,6 +178,12 @@ export class SurveyService {
     const apiId = APIID.SURVEY_LIST;
     try {
       const sortBy = pagination.sortBy || 'createdAt';
+      // sortBy goes into ORDER BY, so only known columns are allowed.
+      if (!SURVEY_SORT_COLUMNS.includes(sortBy)) {
+        throw new BadRequestException(
+          `sortBy must be one of: ${SURVEY_SORT_COLUMNS.join(', ')}`,
+        );
+      }
       const sortOrder = pagination.sortOrder || 'DESC';
       const page = pagination.page || 1;
       const limit = pagination.limit || 20;
@@ -181,7 +197,8 @@ export class SurveyService {
       // (null) is treated as open to all roles and always matches.
       if (filters?.targetRoles?.length) {
         queryBuilder = queryBuilder.andWhere(
-          '(survey."targetRoles" IS NULL OR survey."targetRoles" ??| ARRAY[:...targetRoles])',
+          // jsonb_exists_any is the function form of the ?| operator ("has any of these roles").
+          '(survey."targetRoles" IS NULL OR jsonb_exists_any(survey."targetRoles", ARRAY[:...targetRoles]::text[]))',
           { targetRoles: filters.targetRoles },
         );
       }

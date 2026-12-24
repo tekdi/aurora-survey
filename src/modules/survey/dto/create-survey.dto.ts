@@ -144,7 +144,7 @@ export class CreateSurveyDto {
 
   @ApiPropertyOptional({
     description: 'Roles that can see/fill this survey. Null/empty = visible to all roles. Admins always see all surveys.',
-    example: ['teacher', 'team_leader'],
+    example: ['teacher', 'admin'],
     type: [String],
   })
   @IsOptional()
@@ -179,7 +179,7 @@ export class CreateSurveyDto {
 
   @ApiPropertyOptional({
     description: 'Geographic target for the survey stored as JSON',
-    example: { label: 'Maharashtra State' },
+    example: { label: 'State name' },
   })
   @IsOptional()
   target_geo?: Record<string, any>;

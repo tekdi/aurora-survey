@@ -1,0 +1,10 @@
+# Keep secrets and local build output out of the image
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+.git
+*.log
+uploads
