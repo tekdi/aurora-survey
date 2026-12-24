@@ -6,7 +6,7 @@ import { jwtDecode } from 'jwt-decode';
 
 /**
  * Extracts user roles from the RBAC token header.
- * The RBAC token carries userData.roles (e.g. ["teacher", "team_leader"]).
+ * The RBAC token carries userData.roles (e.g. ["teacher", "admin"]).
  * Falls back to an empty array if the token is missing or invalid.
  *
  * Usage: @GetUserRoles() roles: string[]

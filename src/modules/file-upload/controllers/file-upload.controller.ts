@@ -70,8 +70,9 @@ export class FileUploadController {
       {
         tenantId,
         surveyId,
-        responseId: uploadFileDto.responseId ?? '',
-        fieldId: uploadFileDto.fieldId ?? '',
+        // No response yet => NULL (an empty string is not a valid uuid).
+        responseId: uploadFileDto.responseId || undefined,
+        fieldId: uploadFileDto.fieldId,
         file,
         uploadedBy: userId,
       },

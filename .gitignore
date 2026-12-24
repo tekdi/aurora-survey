@@ -13,3 +13,5 @@ coverage/
 .env
 # OS files
 .DS_Store
+# local file uploads (STORAGE_PROVIDER=local)
+uploads/

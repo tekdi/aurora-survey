@@ -22,7 +22,7 @@ import { KafkaService } from '@/kafka/kafka.service';
 export interface UploadFileOptions {
   tenantId: string;
   surveyId: string;
-  responseId: string;
+  responseId?: string;
   fieldId: string;
   file: Express.Multer.File;
   uploadedBy: string;
